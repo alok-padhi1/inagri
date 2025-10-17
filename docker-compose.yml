@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  # Backend API Service
+  inagri-api:
+    build: .
+    container_name: inagri-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./models:/app/models
+      - ./Crop_recommendation.csv:/app/Crop_recommendation.csv
+    environment:
+      - MODEL_PATH=/app/models/crop_recommendation_model.pkl
+      - DATA_PATH=/app/Crop_recommendation.csv
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Frontend Service (Nginx)
+  inagri-frontend:
+    image: nginx:alpine
+    container_name: inagri-frontend
+    ports:
+      - "80:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+      - ./nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - inagri-api
+    restart: unless-stopped
+
+  # Optional: Redis for caching (future enhancement)
+  # redis:
+  #   image: redis:alpine
+  #   container_name: inagri-redis
+  #   ports:
+  #     - "6379:6379"
+  #   restart: unless-stopped
+
+networks:
+  default:
+    name: inagri-network
